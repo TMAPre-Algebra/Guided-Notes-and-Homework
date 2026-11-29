@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show Me — Response Board</title>
+<style>
+ :root{
+   --ink:#15306b;--muted:#5b6678;--accent:#2557a7;--accent2:#1f8a4c;--warn:#b4530b;
+   --bg:#eef3fb;--card:#fff;--line:#c9d2e2;--key:#f3f7fd;--keytext:#15306b;--fs:1;
+ }
+ :root.hc{--ink:#000;--muted:#000;--accent:#0030c0;--accent2:#006b2e;--warn:#9a3d00;
+   --bg:#fff;--card:#fff;--line:#000;--key:#fff;--keytext:#000;}
+ *{box-sizing:border-box}
+ html,body{height:100%}
+ body{margin:0;background:var(--bg);color:var(--ink);
+   font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+   font-size:calc(1rem*var(--fs));-webkit-text-size-adjust:100%;
+   display:flex;flex-direction:column;min-height:100vh}
+ header{background:var(--accent);color:#fff;padding:10px 14px;display:flex;
+   align-items:center;gap:10px;flex-wrap:wrap}
+ header h1{margin:0;font-size:calc(1.25rem*var(--fs));letter-spacing:.5px}
+ header .hint{font-size:calc(.8rem*var(--fs));opacity:.95;margin-left:2px}
+ header .tools{margin-left:auto;display:flex;gap:6px}
+ header button{font-family:inherit;cursor:pointer;border:0;border-radius:8px;
+   padding:6px 10px;font-weight:800;background:rgba(255,255,255,.22);color:#fff;
+   font-size:calc(.8rem*var(--fs))}
+ main{flex:1;max-width:680px;width:100%;margin:0 auto;padding:12px 14px 20px;display:flex;flex-direction:column}
+ /* big answer display */
+ .display{background:var(--card);border:3px solid var(--accent);border-radius:16px;
+   min-height:120px;display:flex;align-items:center;justify-content:center;
+   padding:10px 14px;margin:6px 0 4px;text-align:center}
+ .display .val{font-size:calc(3.4rem*var(--fs));font-weight:900;line-height:1.05;word-break:break-word}
+ .display .ph{font-size:calc(1.15rem*var(--fs));color:var(--muted);font-weight:700}
+ .turn{text-align:center;color:var(--accent2);font-weight:800;font-size:calc(.92rem*var(--fs));margin:2px 0 10px}
+ .grp{margin:8px 0}
+ .lbl{font-size:calc(.72rem*var(--fs));color:var(--muted);font-weight:800;text-transform:uppercase;
+   letter-spacing:.6px;margin:0 2px 5px}
+ .row{display:grid;gap:7px}
+ .pad{grid-template-columns:repeat(3,1fr)}
+ .r4{grid-template-columns:repeat(4,1fr)}
+ .r3{grid-template-columns:repeat(3,1fr)}
+ .r2{grid-template-columns:repeat(2,1fr)}
+ button.k{font-family:inherit;cursor:pointer;border:2px solid var(--line);border-radius:12px;
+   background:var(--key);color:var(--keytext);font-weight:800;
+   font-size:calc(1.5rem*var(--fs));padding:14px 0;min-height:56px;touch-action:manipulation;
+   transition:transform .04s}
+ button.k:active{transform:scale(.95)}
+ button.k.op{color:var(--accent)}
+ button.k.choice{background:#fff;border-color:var(--accent);color:var(--accent)}
+ button.k.tf{font-size:calc(1.15rem*var(--fs))}
+ button.k.wide{font-size:calc(1.1rem*var(--fs))}
+ .ctl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+ button.clear{background:var(--warn);color:#fff;border:0;border-radius:12px;font-weight:900;
+   font-size:calc(1.15rem*var(--fs));padding:16px 0;cursor:pointer;font-family:inherit}
+ button.back{background:#fff;border:2px solid var(--warn);color:var(--warn);border-radius:12px;
+   font-weight:900;font-size:calc(1.1rem*var(--fs));padding:16px 0;cursor:pointer;font-family:inherit}
+ .foot{text-align:center;color:var(--muted);font-size:calc(.72rem*var(--fs));margin-top:12px}
+ @media(max-width:420px){ .display .val{font-size:calc(2.6rem*var(--fs))} button.k{font-size:calc(1.25rem*var(--fs));padding:12px 0} }
+</style>
+</head>
+<body>
+<header>
+  <h1>✋ Show Me</h1>
+  <span class="hint">Tap your answer, then turn your screen to your teacher.</span>
+  <div class="tools">
+    <button id="big" title="Bigger text">A+</button>
+    <button id="hc" title="High contrast">◐</button>
+  </div>
+</header>
+
+<main>
+  <div class="display"><div id="val" class="ph">your answer shows here</div></div>
+  <div class="turn">↑ Turn your screen to show your teacher ↑</div>
+
+  <!-- number pad -->
+  <div class="grp">
+    <div class="lbl">Numbers</div>
+    <div class="row pad" id="numpad">
+      <button class="k" data-a="7">7</button><button class="k" data-a="8">8</button><button class="k" data-a="9">9</button>
+      <button class="k" data-a="4">4</button><button class="k" data-a="5">5</button><button class="k" data-a="6">6</button>
+      <button class="k" data-a="1">1</button><button class="k" data-a="2">2</button><button class="k" data-a="3">3</button>
+      <button class="k op" data-a="−">−</button><button class="k" data-a="0">0</button><button class="k op" data-a=".">.</button>
+    </div>
+  </div>
+
+  <!-- operators / symbols -->
+  <div class="grp">
+    <div class="lbl">Symbols</div>
+    <div class="row r4">
+      <button class="k op" data-a="/">a/b</button>
+      <button class="k op" data-a="&lt;">&lt;</button>
+      <button class="k op" data-a="&gt;">&gt;</button>
+      <button class="k op" data-a="=">=</button>
+    </div>
+  </div>
+
+  <!-- multiple choice -->
+  <div class="grp">
+    <div class="lbl">Pick a letter</div>
+    <div class="row r4">
+      <button class="k choice" data-s="A">A</button>
+      <button class="k choice" data-s="B">B</button>
+      <button class="k choice" data-s="C">C</button>
+      <button class="k choice" data-s="D">D</button>
+    </div>
+  </div>
+
+  <!-- true/false + thumbs -->
+  <div class="grp">
+    <div class="lbl">Yes / No · How sure?</div>
+    <div class="row r4">
+      <button class="k choice tf" data-s="TRUE">True</button>
+      <button class="k choice tf" data-s="FALSE">False</button>
+      <button class="k choice tf" data-s="👍">👍</button>
+      <button class="k choice tf" data-s="🤔">🤔</button>
+    </div>
+  </div>
+
+  <!-- number-line tools -->
+  <div class="grp">
+    <div class="lbl">Number line</div>
+    <div class="row r4">
+      <button class="k choice wide" data-s="○ open">○ open</button>
+      <button class="k choice wide" data-s="● closed">● closed</button>
+      <button class="k choice wide" data-s="← shade left">← left</button>
+      <button class="k choice wide" data-s="shade right →">right →</button>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <button class="back" id="back">⌫ Back</button>
+    <button class="clear" id="clear">✕ Clear</button>
+  </div>
+
+  <div class="foot">Show Me response board · Talcott Mountain Academy · Pre-Algebra</div>
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement, fs=1;
+  var valEl=document.getElementById('val');
+  var answer="";
+  function render(){
+    if(answer===""){ valEl.className="ph"; valEl.textContent="your answer shows here"; }
+    else { valEl.className="val"; valEl.textContent=answer; }
+  }
+  // append-style keys (build a number/expression)
+  document.querySelectorAll('[data-a]').forEach(function(b){
+    b.addEventListener('click',function(){ answer += b.getAttribute('data-a'); render(); });
+  });
+  // set-style keys (single choice replaces the display)
+  document.querySelectorAll('[data-s]').forEach(function(b){
+    b.addEventListener('click',function(){ answer = b.getAttribute('data-s'); render(); });
+  });
+  document.getElementById('back').addEventListener('click',function(){
+    // if the current answer is a single "choice" token, Back clears it entirely
+    if(answer.length>1 && (answer.indexOf(' ')>-1 || answer==="TRUE" || answer==="FALSE")) answer="";
+    else answer=answer.slice(0,-1);
+    render();
+  });
+  document.getElementById('clear').addEventListener('click',function(){ answer=""; render(); });
+
+  // text size + contrast (remembered per-device, best-effort)
+  function applyFs(){ root.style.setProperty('--fs', fs.toFixed(2)); }
+  try{ var sv=localStorage.getItem('showme_fs'); if(sv){ fs=parseFloat(sv)||1; applyFs(); }
+       if(localStorage.getItem('showme_hc')==='1') root.classList.add('hc'); }catch(e){}
+  document.getElementById('big').addEventListener('click',function(){
+    fs = fs>=1.6?1:fs+0.2; applyFs();
+    try{ localStorage.setItem('showme_fs', String(fs)); }catch(e){}
+  });
+  document.getElementById('hc').addEventListener('click',function(){
+    root.classList.toggle('hc');
+    try{ localStorage.setItem('showme_hc', root.classList.contains('hc')?'1':'0'); }catch(e){}
+  });
+
+  // keyboard support (helps a keyboard/switch user)
+  document.addEventListener('keydown',function(e){
+    if(e.key>='0'&&e.key<='9'){ answer+=e.key; render(); }
+    else if(e.key==='.'){ answer+='.'; render(); }
+    else if(e.key==='-'){ answer+='−'; render(); }
+    else if(e.key==='/'){ answer+='/'; render(); }
+    else if(e.key==='<'||e.key==='>'||e.key==='='){ answer+=e.key; render(); }
+    else if(e.key==='Backspace'){ answer=answer.slice(0,-1); render(); }
+    else if(e.key==='Escape'){ answer=""; render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
