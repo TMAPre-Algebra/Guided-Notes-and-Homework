@@ -84,6 +84,17 @@
     </div>
   </div>
 
+  <!-- operations -->
+  <div class="grp">
+    <div class="lbl">Operations</div>
+    <div class="row r4">
+      <button class="k op" data-a="+">+</button>
+      <button class="k op" data-a="×">×</button>
+      <button class="k op" data-a="÷">÷</button>
+      <button class="k op" data-a="^">x^n</button>
+    </div>
+  </div>
+
   <!-- operators / symbols -->
   <div class="grp">
     <div class="lbl">Symbols</div>
@@ -179,6 +190,9 @@
     if(e.key>='0'&&e.key<='9'){ answer+=e.key; render(); }
     else if(e.key==='.'){ answer+='.'; render(); }
     else if(e.key==='-'){ answer+='−'; render(); }
+    else if(e.key==='+'){ answer+='+'; render(); }
+    else if(e.key==='*'||e.key==='x'||e.key==='X'){ answer+='×'; render(); }
+    else if(e.key==='^'){ answer+='^'; render(); }
     else if(e.key==='/'){ answer+='/'; render(); }
     else if(e.key==='<'||e.key==='>'||e.key==='='){ answer+=e.key; render(); }
     else if(e.key==='Backspace'){ answer=answer.slice(0,-1); render(); }
