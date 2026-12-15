@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUMERIA — Guardians of the Core</title>
+<style>
+ :root{
+   --bg:#0a0f24; --bg2:#121a3a; --panel:#17204a; --panel2:#1e2a5c; --ink:#eaf0ff; --muted:#9fb0e0;
+   --line:#2d3a73; --neon:#43e8ff; --neon2:#8b7dff; --good:#39e58c; --bad:#ff6b8b; --gold:#ffcf49; --fs:1;
+ }
+ :root.hc{ --bg:#000; --bg2:#000; --panel:#000; --panel2:#111; --ink:#fff; --muted:#fff; --line:#fff; --neon:#00e0ff; --good:#00ff80; --bad:#ff5a7a; --gold:#ffd400; }
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%}
+ body{background:radial-gradient(1200px 700px at 70% -10%, #1a2550 0%, var(--bg) 60%), var(--bg);
+   color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;line-height:1.4;
+   font-size:calc(1rem*var(--fs));-webkit-text-size-adjust:100%;overflow-x:hidden}
+ .stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+ .wrap{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:14px 16px 40px;min-height:100vh}
+ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+ .logo{font-weight:900;letter-spacing:1px;font-size:calc(1.3rem*var(--fs));color:var(--neon);text-shadow:0 0 12px rgba(67,232,255,.5)}
+ .logo small{display:block;color:var(--muted);font-size:calc(.62rem*var(--fs));letter-spacing:3px;font-weight:700}
+ .top-tools{margin-left:auto;display:flex;gap:6px}
+ .top-tools button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font-weight:800;font-size:calc(.78rem*var(--fs))}
+ /* HUD */
+ .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
+ .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+ .stat .lab{font-size:calc(.62rem*var(--fs));color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:800}
+ .stat .val{font-size:calc(1.15rem*var(--fs));font-weight:900}
+ .shields{letter-spacing:2px}
+ .barwrap{height:8px;background:#0c1434;border-radius:6px;overflow:hidden;margin-top:5px;border:1px solid var(--line)}
+ .bar{height:100%;background:linear-gradient(90deg,var(--neon),var(--neon2));width:0%}
+ .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+ h1,h2{margin:.2em 0}
+ .btn{font-family:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 18px;font-weight:900;font-size:calc(1rem*var(--fs));
+   background:linear-gradient(90deg,var(--neon),var(--neon2));color:#06122b;box-shadow:0 6px 18px rgba(67,232,255,.25)}
+ .btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+ .btn:active{transform:translateY(1px)}
+ .center{text-align:center}
+ .muted{color:var(--muted)}
+ /* title screen */
+ #title .hero{font-size:calc(3rem*var(--fs));text-align:center;margin:6px 0}
+ .crew{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+ .crew .c{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:calc(.8rem*var(--fs));font-weight:700}
+ .how{background:#0e1536;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:calc(.92rem*var(--fs))}
+ .how b{color:var(--neon)}
+ /* map */
+ .sectors{display:grid;gap:10px}
+ .sector{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+ .sector.locked{opacity:.5;cursor:not-allowed}
+ .sector.clear{border-color:var(--good)}
+ .sector .em{font-size:1.8rem}
+ .sector .t{font-weight:900}
+ .sector .m{color:var(--muted);font-size:calc(.82rem*var(--fs))}
+ .sector .st{margin-left:auto;font-weight:900;color:var(--gold);white-space:nowrap}
+ .boss-row{border-color:var(--bad)}
+ /* battle */
+ .enemy{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+ .enemy .sprite{font-size:3rem;filter:drop-shadow(0 0 10px rgba(139,125,255,.6));animation:bob 2.2s ease-in-out infinite}
+ @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+ .enemy .ebar{flex:1}
+ .enemy .ename{font-weight:900}
+ .ehp{height:12px;background:#0c1434;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-top:4px}
+ .ehp>div{height:100%;background:linear-gradient(90deg,var(--bad),#ff9bb0);width:100%;transition:width .35s}
+ .qcard{background:#0e1536;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:8px 0 12px;text-align:center}
+ .qcard .q{font-size:calc(1.5rem*var(--fs));font-weight:800;line-height:1.3}
+ .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ @media(max-width:520px){.choices{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,1fr)}}
+ .choice{font-family:inherit;cursor:pointer;border:2px solid var(--line);background:var(--panel);color:var(--ink);
+   border-radius:12px;padding:16px;font-size:calc(1.25rem*var(--fs));font-weight:800;min-height:64px;transition:transform .05s}
+ .choice .k{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:var(--panel2);color:var(--neon);font-size:calc(.8rem*var(--fs));margin-right:8px;vertical-align:middle}
+ .choice:hover{border-color:var(--neon)} .choice:active{transform:scale(.98)}
+ .choice.correct{border-color:var(--good);background:rgba(57,229,140,.18)}
+ .choice.wrong{border-color:var(--bad);background:rgba(255,107,139,.18)}
+ .choice:disabled{cursor:default}
+ .feedback{margin-top:12px;border-radius:12px;padding:12px 14px;display:none}
+ .feedback.show{display:block}
+ .feedback.ok{background:rgba(57,229,140,.14);border:1px solid var(--good)}
+ .feedback.no{background:rgba(255,107,139,.12);border:1px solid var(--bad)}
+ .feedback h4{margin:.1em 0;font-size:calc(1rem*var(--fs))}
+ .reteach{background:#0e1536;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:calc(.95rem*var(--fs))}
+ .training-tag{display:inline-block;background:var(--neon2);color:#0a0f24;border-radius:999px;padding:2px 10px;font-weight:900;font-size:calc(.72rem*var(--fs));margin-bottom:6px}
+ .mentor{display:flex;gap:10px;align-items:flex-start;background:#0e1536;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+ .mentor .face{font-size:2rem} .mentor .say b{color:var(--neon)}
+ sup{font-size:.72em}
+ .report{display:grid;gap:6px;margin:10px 0}
+ .rrow{display:flex;align-items:center;gap:8px;background:#0e1536;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+ .rrow .n{flex:1;font-weight:700} .rrow .s{font-weight:900} .s.good{color:var(--good)} .s.warn{color:var(--gold)}
+ .hide{display:none!important}
+ .flash{animation:flash .4s}
+ @keyframes flash{0%{background:rgba(255,255,255,.12)}100%{background:transparent}}
+</style>
+</head>
+<body>
+<canvas class="stars" id="stars"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo">NUMERIA<small>GUARDIANS OF THE CORE</small></div>
+    <div class="top-tools">
+      <button id="aBig" title="Bigger text">A+</button>
+      <button id="hc" title="High contrast">◐</button>
+      <button id="sound" title="Sound">🔇</button>
+      <button id="newgame" title="Start over">⟲</button>
+    </div>
+  </header>
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <div class="stat"><div class="lab">Guardian</div><div class="val" id="lvl">Lv 1</div><div class="barwrap"><div class="bar" id="xpbar"></div></div></div>
+    <div class="stat"><div class="lab">Shields</div><div class="val shields" id="shields">🛡🛡🛡🛡🛡</div></div>
+    <div class="stat"><div class="lab">Crystals</div><div class="val" id="crystals">💎 0</div></div>
+    <div class="stat"><div class="lab">Sectors</div><div class="val" id="secprog">0 / 5</div></div>
+  </div>
+
+  <!-- TITLE -->
+  <section class="panel" id="title">
+    <div class="hero">🛸✨🔮</div>
+    <h1 class="center">The Core has Fractured.</h1>
+    <p class="center muted">The Number Core that powers Numeria has shattered into glitches. Only a Guardian who has mastered its math can restore it. That's you, cadet.</p>
+    <div class="mentor"><div class="face">🕵️‍♀️</div><div class="say"><b>Commander Naarah:</b> Five sectors have gone dark. Clear each one, then face the Fracture itself at the Core. Make a mistake and the sector's mentor will train you back up — that's how Guardians get stronger.</div></div>
+    <div class="how">
+      <b>How to play:</b> Each glitch asks a math question. Tap the right answer (or press <b>1–4</b>) to blast it. Miss one, and you'll get a quick <b>re‑teach + training</b> on that exact skill before you continue. Clear all 5 sectors to unlock the <b>Core Boss</b>.
+    </div>
+    <div class="crew">
+      <span class="c">⚙️ Engineer Luca</span><span class="c">⚡ Maestro Jacques</span><span class="c">🌌 Navigator Lincoln</span>
+      <span class="c">🔮 Maker Henna</span><span class="c">🧪 Chef Sophia</span><span class="c">🕵️‍♀️ Cmdr. Naarah</span>
+    </div>
+    <p class="center" style="margin-top:14px"><button class="btn" id="startBtn">▶ Launch Mission</button></p>
+    <p class="center muted" id="resumeLine" style="font-size:.85rem"></p>
+  </section>
+
+  <!-- MAP -->
+  <section class="panel hide" id="map">
+    <h2>⭑ Sector Map</h2>
+    <p class="muted">Choose a sector to enter. Clear all five to open the Core.</p>
+    <div class="sectors" id="sectorList"></div>
+  </section>
+
+  <!-- BATTLE -->
+  <section class="panel hide" id="battle">
+    <div class="enemy">
+      <div class="sprite" id="sprite">👾</div>
+      <div class="ebar"><div class="ename" id="ename">Glitch</div>
+        <div class="ehp"><div id="ehpfill"></div></div>
+        <div class="muted" id="sectorHere" style="font-size:.8rem;margin-top:4px"></div>
+      </div>
+    </div>
+    <div id="trainingTag" class="hide"><span class="training-tag">⚙ TRAINING — recover your shield</span></div>
+    <div class="qcard"><div class="q" id="question"></div></div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+    <p style="margin-top:12px"><button class="btn alt hide" id="contBtn">Continue →</button>
+       <button class="btn alt" id="toMap" style="float:right">⭑ Map</button></p>
+  </section>
+
+  <!-- VICTORY -->
+  <section class="panel hide" id="victory">
+    <div class="hero center" style="font-size:2.6rem">🏆✨🌟</div>
+    <h1 class="center">The Core is Restored!</h1>
+    <p class="center muted" id="vicSummary"></p>
+    <h2>Your Guardian Report</h2>
+    <div class="report" id="report"></div>
+    <p class="center" style="margin-top:12px">
+      <button class="btn" id="endlessBtn">♾ Endless Training Mode</button>
+      <button class="btn alt" id="replayBtn">⟲ New Mission</button>
+    </p>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ---------- tiny helpers ---------- */
+const $=id=>document.getElementById(id);
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+const powHTML=(b,e)=>b+'<sup>'+e+'</sup>';
+function frac(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(n,d); n/=g; d/=g; return d===1? (''+n) : (n+'/'+d); }
+function fracVal(n,d){return n/d;}
+/* assemble 4 unique choices from a correct html + candidate wrong htmls (+ pad fn) */
+function assemble(correctHTML, wrongs, pad){
+  const seen=new Set([correctHTML]); const out=[{html:correctHTML,correct:true}];
+  for(const w of wrongs){ if(w==null) continue; if(!seen.has(w)){ seen.add(w); out.push({html:w,correct:false}); } if(out.length>=4)break; }
+  let guard=0;
+  while(out.length<4 && pad && guard++<40){ const w=pad(); if(w!=null&&!seen.has(w)){seen.add(w);out.push({html:w,correct:false});} }
+  return shuffle(out);
+}
+
+/* ---------- problem generators (correct-by-construction) ---------- */
+const GEN={};
+GEN.factors_gcf=function(){
+  const f=pick([2,3,4,5,6,7,8,9]); let m,n;
+  do{m=ri(1,6);n=ri(1,6);}while(m===n||gcd(m,n)!==1);
+  const a=f*m,b=f*n,correct=gcd(a,b);
+  const cand=[2,3,correct-1,f*2,Math.max(m,n)*f? Math.max(m,n):2,a,f+1].map(x=>''+x);
+  return {skill:'factors_gcf',
+    q:`Greatest common factor of <b>${a}</b> and <b>${b}</b>?`,
+    choices:assemble(''+correct, cand.filter(x=>x!==''+correct), ()=>{let r=ri(2,24);return r===correct?null:''+r;}),
+    reteach:`${a} = ${f}·${m} and ${b} = ${f}·${n}. The biggest factor they share is <b>${correct}</b>.`};
+};
+GEN.prime=function(){
+  const primes=[2,3,5]; let fs=[],N=1; const k=ri(2,4);
+  for(let i=0;i<k;i++){const p=pick(primes);fs.push(p);N*=p;}
+  fs.sort((x,y)=>x-y);
+  const canon=(arr=>{const m={};arr.forEach(p=>m[p]=(m[p]||0)+1);return Object.keys(m).sort((a,b)=>a-b).map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})(fs);
+  // distractors
+  const wrongs=[];
+  // leave one composite: split N as smallestPrime × (N/smallestPrime)
+  wrongs.push(fs[0]+'·'+(N/fs[0]));
+  // wrong exponent: bump the first prime's power
+  wrongs.push((arr=>{const m={};arr.forEach(p=>m[p]=(m[p]||0)+1);const keys=Object.keys(m).sort((a,b)=>a-b);m[keys[0]]+=1;return keys.map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})(fs));
+  // drop one factor
+  if(fs.length>1) wrongs.push((()=>{const c=fs.slice();c.pop();const m={};c.forEach(p=>m[p]=(m[p]||0)+1);return Object.keys(m).sort((a,b)=>a-b).map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})());
+  return {skill:'prime', q:`Prime factorization of <b>${N}</b>?`,
+    choices:assemble(canon, wrongs, ()=>{const p=pick(primes),q=pick(primes);const s=p+'·'+q;return s;}),
+    reteach:`Break ${N} into primes: ${N} = ${canon}. Keep splitting until every factor is prime.`};
+};
+GEN.exp_mult=function(){
+  const base=pick([2,3,4,5,'x','x','a']); const m=ri(2,5),n=ri(2,5);
+  const correct=powHTML(base,m+n);
+  const wrongs=[powHTML(base,m*n), powHTML(base,Math.abs(m-n)||1)];
+  wrongs.push(typeof base==='number'?powHTML(base*base,m+n):powHTML(base,m+n+1));
+  return {skill:'exp_mult', q:`Write as one power: <b>${powHTML(base,m)} · ${powHTML(base,n)}</b>`,
+    choices:assemble(correct,wrongs,()=>powHTML(base,ri(2,12))),
+    reteach:`Same base → <b>add</b> the exponents: ${m} + ${n} = ${m+n}. So ${correct}.`};
+};
+GEN.exp_div=function(){
+  const base=pick([2,3,4,5,'x','a']); let m=ri(3,8),n=ri(1,m-1);
+  const correct=powHTML(base,m-n);
+  const wrongs=[powHTML(base,m+n), powHTML(base,m), (m%n===0?powHTML(base,m/n):powHTML(base,n))];
+  return {skill:'exp_div', q:`Write as one power: <b>${powHTML(base,m)} ÷ ${powHTML(base,n)}</b>`,
+    choices:assemble(correct,wrongs,()=>powHTML(base,ri(1,12))),
+    reteach:`Same base → <b>subtract</b> the exponents: ${m} − ${n} = ${m-n}. So ${correct}.`};
+};
+GEN.exp_zeroneg=function(){
+  if(Math.random()<0.5){
+    const base=pick([2,3,5,6,7,'x']);
+    const wrongs=['0', ''+base, (typeof base==='number'?''+(base*base):'x'+'²')];
+    return {skill:'exp_zeroneg', q:`What is <b>${powHTML(base,0)}</b>?`,
+      choices:assemble('1',wrongs,()=>''+ri(2,20)),
+      reteach:`Any nonzero number to the 0 power is <b>1</b> (a power divided by itself = 1).`};
+  } else {
+    const base=pick([2,3,4,5,10]); const kk=ri(1,3); const val=Math.pow(base,kk);
+    const correct='1/'+val;
+    const wrongs=['-'+val, ''+val, '1/'+(base*kk)];
+    return {skill:'exp_zeroneg', q:`What is <b>${powHTML(base,-kk)}</b>?`,
+      choices:assemble(correct,wrongs,()=>'1/'+ri(2,99)),
+      reteach:`A negative exponent means the reciprocal: ${powHTML(base,-kk)} = 1/${powHTML(base,kk)} = <b>1/${val}</b>.`};
+  }
+};
+GEN.sci_to=function(){
+  const small=Math.random()<0.5; const lead=ri(1,9),dec=ri(0,9);
+  const aStr=dec?`${lead}.${dec}`:`${lead}`; const digits=`${lead}${dec?dec:''}`;
+  if(!small){ const k=ri(3,7); const num=Math.round((lead+dec/10)*Math.pow(10,k));
+    const correct=`${aStr} × 10${sup(k)}`;
+    const wrongs=[`${aStr} × 10${sup(-k)}`,`${aStr} × 10${sup(k+1)}`,`${digits} × 10${sup(k-1)}`];
+    return {skill:'sci_to', q:`Write <b>${num.toLocaleString('en-US')}</b> in scientific notation.`,
+      choices:assemble(correct,wrongs,()=>`${aStr} × 10${sup(ri(2,8))}`),
+      reteach:`One digit in front → ${aStr}. The decimal moved ${k} places and it's a big number, so +${k}: <b>${correct}</b>.`};
+  } else { const k=ri(3,6); const plain=`0.${'0'.repeat(k-1)}${digits}`;
+    const correct=`${aStr} × 10${sup(-k)}`;
+    const wrongs=[`${aStr} × 10${sup(k)}`,`${aStr} × 10${sup(-(k+1))}`,`${digits} × 10${sup(-k)}`];
+    return {skill:'sci_to', q:`Write <b>${plain}</b> in scientific notation.`,
+      choices:assemble(correct,wrongs,()=>`${aStr} × 10${sup(-ri(2,7))}`),
+      reteach:`One digit in front → ${aStr}. It's a small number, so the exponent is negative: <b>${correct}</b>.`};
+  }
+};
+GEN.sci_from=function(){
+  const small=Math.random()<0.5; const lead=ri(1,9),dec=ri(0,9);
+  const aStr=dec?`${lead}.${dec}`:`${lead}`; const digits=`${lead}${dec?dec:''}`;
+  if(!small){ const k=ri(3,6); const num=Math.round((lead+dec/10)*Math.pow(10,k));
+    const correct=num.toLocaleString('en-US');
+    const wrongs=[Math.round((lead+dec/10)*Math.pow(10,k-1)).toLocaleString('en-US'),
+                  Math.round((lead+dec/10)*Math.pow(10,k+1)).toLocaleString('en-US'),
+                  `0.${'0'.repeat(k-1)}${digits}`];
+    return {skill:'sci_from', q:`Write <b>${aStr} × 10${sup(k)}</b> as a normal number.`,
+      choices:assemble(correct,wrongs,()=>(num*ri(2,9)).toLocaleString('en-US')),
+      reteach:`Positive exponent ${k} → move the decimal right ${k} places: <b>${correct}</b>.`};
+  } else { const k=ri(3,5); const plain=`0.${'0'.repeat(k-1)}${digits}`;
+    const wrongs=[`0.${'0'.repeat(k)}${digits}`,`0.${'0'.repeat(Math.max(0,k-2))}${digits}`,
+                  Math.round((lead+dec/10)*Math.pow(10,k)).toLocaleString('en-US')];
+    return {skill:'sci_from', q:`Write <b>${aStr} × 10${sup(-k)}</b> as a normal number.`,
+      choices:assemble(plain,wrongs,()=>`0.${'0'.repeat(ri(1,6))}${digits}`),
+      reteach:`Negative exponent → move the decimal left ${k} places: <b>${plain}</b>.`};
+  }
+};
+GEN.compare=function(){
+  const pool=[]; const key=new Set();
+  function addF(){const d=pick([2,3,4,5,8,10]);const n=ri(1,d-1);const v=n/d;const kk=v.toFixed(3);if(key.has(kk))return;key.add(kk);pool.push({html:`${n}/${d}`,v});}
+  function addD(){const v=ri(10,95)/100;const kk=v.toFixed(3);if(key.has(kk))return;key.add(kk);pool.push({html:(''+v),v});}
+  let guard=0; while(pool.length<4&&guard++<50){(Math.random()<0.5?addF:addD)();}
+  const maxv=Math.max(...pool.map(p=>p.v));
+  const choices=pool.slice(0,4).map(p=>({html:p.html,correct:p.v===maxv}));
+  // guarantee exactly one correct
+  let found=false; for(const c of choices){ if(c.correct&&!found){found=true;} else c.correct=false; }
+  const best=pool.find(p=>p.v===maxv).html;
+  return {skill:'compare', q:`Which is the <b>greatest</b>?`, choices:shuffle(choices),
+    reteach:`Change them all to decimals and compare. The greatest is <b>${best}</b>.`};
+};
+GEN.frac_dec=function(){
+  if(Math.random()<0.5){ // fraction -> decimal
+    const d=pick([2,4,5,8,10,20,25]); const n=ri(1,d-1); const dec=(n/d);
+    const correct=(+dec.toFixed(4)).toString();
+    const wrongs=[(+(dec+0.1).toFixed(4)).toString(),(+(Math.max(0,dec-0.05)).toFixed(4)).toString(),(d/ (n||1)>1?(+(1/d).toFixed(4)).toString():(+(dec/2).toFixed(4)).toString())];
+    return {skill:'frac_dec', q:`Write <b>${n}/${d}</b> as a decimal.`,
+      choices:assemble(correct,wrongs,()=>(+(ri(5,95)/100).toFixed(4)).toString()),
+      reteach:`Divide top by bottom: ${n} ÷ ${d} = <b>${correct}</b>.`};
+  } else { // decimal -> fraction
+    const d=pick([10,20,25,4,5,50]); const n=ri(1,d-1); const g=gcd(n,d);
+    const dec=(n/d); const decStr=(+dec.toFixed(4)).toString();
+    const correct=frac(n,d);
+    const wrongs=[`${n}/${d*10}`, `${n}/${d}`!==correct?`${n}/${d}`:`${n+1}/${d}`, frac(n+ (n<d-1?1:-1), d)];
+    return {skill:'frac_dec', q:`Write <b>${decStr}</b> as a fraction in simplest form.`,
+      choices:assemble(correct,wrongs,()=>{const dd=pick([3,6,7,9]);return `${ri(1,dd-1)}/${dd}`;}),
+      reteach:`${decStr} = ${n}/${d}, which simplifies to <b>${correct}</b>.`};
+  }
+};
+function padFrac(cn,cd){ let i=1; return ()=>{ const t=frac(cn+i,cd); i=(i>0?-i:(-i)+1); return t; }; }
+GEN.add_sub=function(){
+  let n1,d1,n2,d2,num,den,sub,guard=0;
+  do{
+    d1=pick([2,3,4,5,6,8,10]); d2=pick([2,3,4,5,6,8,10]);
+    n1=ri(1,d1-1); n2=ri(1,d2-1); sub=Math.random()<0.5;
+    if(sub){ let A=n1*d2,B=n2*d1; if(A<B){[n1,d1,n2,d2]=[n2,d2,n1,d1];A=n1*d2;B=n2*d1;} num=A-B; den=d1*d2; }
+    else { num=n1*d2+n2*d1; den=d1*d2; }
+  } while(sub && num===0 && guard++<20);
+  const g=gcd(num,den); const cn=num/g, cd=den/g; const correct=frac(num,den);
+  const across = sub? frac(Math.abs(n1-n2), (d1===d2?d1:Math.abs(d1-d2)||1)) : frac(n1+n2, (d1===d2?d1:d1+d2));
+  return {skill:'add_sub', q:`<b>${n1}/${d1} ${sub?'−':'+'} ${n2}/${d2}</b>`,
+    choices:assemble(correct,[across], padFrac(cn,cd)),
+    reteach:`Common denominator ${den}: ${n1*d2}/${den} ${sub?'−':'+'} ${n2*d1}/${den} = <b>${correct}</b>.`};
+};
+GEN.mult_div=function(){
+  const d1=pick([2,3,4,5,6,8]), d2=pick([2,3,4,5,6,8]);
+  const n1=ri(1,d1-1), n2=ri(1,d2-1); const div=Math.random()<0.5; let num,den,expl;
+  if(div){ num=n1*d2; den=d1*n2; expl=`keep–change–flip: ${n1}/${d1} × ${d2}/${n2}`; }
+  else { num=n1*n2; den=d1*d2; expl=`multiply straight across`; }
+  const g=gcd(num,den); const cn=num/g, cd=den/g; const correct=frac(num,den);
+  const trap= div? frac(n1*n2, d1*d2) : frac(n1*d2+n2*d1, d1*d2); // divide-without-flip / added-instead
+  return {skill:'mult_div', q:`<b>${n1}/${d1} ${div?'÷':'×'} ${n2}/${d2}</b>`,
+    choices:assemble(correct,[trap], padFrac(cn,cd)),
+    reteach:`${div?'To divide, flip the second fraction and multiply':'Multiply straight across'}: ${expl} = <b>${correct}</b>.`};
+};
+
+/* ---------- sectors ---------- */
+const SECTORS=[
+ {id:'forge',name:'The Factor Forge',em:'⚙️',sprite:'🤖',mentor:'Engineer Luca',face:'⚙️',
+   say:`<b>Engineer Luca:</b> The gears jammed because the Core forgot its factors. Find what numbers share — their <b>greatest common factor</b> — and break numbers into <b>primes</b>.`,
+   skills:['factors_gcf','factors_gcf','prime'],glitches:5},
+ {id:'core',em:'⚡',sprite:'👾',name:'The Power Core',mentor:'Maestro Jacques',face:'🎹',
+   say:`<b>Maestro Jacques:</b> The Core beats in powers! Same base? <b>Add</b> when you multiply, <b>subtract</b> when you divide. And remember the tricky ones — zero and negative exponents.`,
+   skills:['exp_mult','exp_div','exp_zeroneg'],glitches:6},
+ {id:'stars',em:'🌌',sprite:'🛸',name:'The Star Charts',mentor:'Navigator Lincoln',face:'🧭',
+   say:`<b>Navigator Lincoln:</b> Some numbers are too huge or too tiny to chart. <b>Scientific notation</b> folds them up: big → positive exponent, small → negative.`,
+   skills:['sci_to','sci_from'],glitches:5},
+ {id:'rift',em:'🔮',sprite:'🌀',name:'The Rational Rift',mentor:'Maker Henna',face:'🔮',
+   say:`<b>Maker Henna:</b> The shards are out of order. Put numbers in the <b>same form</b> to compare them, and switch between <b>fractions and decimals</b>.`,
+   skills:['compare','frac_dec'],glitches:5},
+ {id:'reactor',em:'🧪',sprite:'🧫',name:'The Fraction Reactor',mentor:'Chef Sophia',face:'🧪',
+   say:`<b>Chef Sophia:</b> Mix the reagents exactly! Common denominators to <b>add and subtract</b>, straight across to <b>multiply</b>, and keep–change–flip to <b>divide</b>.`,
+   skills:['add_sub','mult_div'],glitches:6},
+];
+const ENEMY_NAMES=['Null Wraith','Static Imp','Glitch Hound','Byte Gremlin','Error Phantom','Fracture Shard','Void Sprite','Bug Swarm'];
+
+/* ---------- game state ---------- */
+let S=null;
+function freshState(){
+  return {started:false, shields:5, maxShields:5, xp:0, level:1, crystals:0,
+    cleared:{}, mastery:{}, mode:'title', sector:null, glitchIdx:0,
+    training:null, endless:false };
+}
+function masteryOf(sk){ if(!S.mastery[sk]) S.mastery[sk]={seen:0,correct:0}; return S.mastery[sk]; }
+function save(){ try{localStorage.setItem('numeria_v1', JSON.stringify(S));}catch(e){} }
+function load(){ try{const r=localStorage.getItem('numeria_v1'); if(r)return JSON.parse(r);}catch(e){} return null; }
+
+/* ---------- audio (optional, no files) ---------- */
+let AC=null, soundOn=false;
+function beep(freq,dur,type){ if(!soundOn)return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type||'sine'; o.frequency.value=freq; o.connect(g); g.connect(AC.destination); g.gain.value=.08; o.start(); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime+dur); o.stop(AC.currentTime+dur);}catch(e){} }
+
+/* ---------- rendering ---------- */
+function show(id){ ['title','map','battle','victory'].forEach(s=>$(s).classList.toggle('hide', s!==id)); }
+function renderHUD(){
+  $('lvl').textContent='Lv '+S.level;
+  $('xpbar').style.width=((S.xp% (S.level*50))/(S.level*50)*100)+'%';
+  $('shields').textContent='🛡'.repeat(Math.max(0,S.shields))+'▫'.repeat(Math.max(0,S.maxShields-S.shields));
+  $('crystals').textContent='💎 '+S.crystals;
+  const cl=Object.keys(S.cleared).length; $('secprog').textContent=cl+' / 5';
+}
+function renderMap(){
+  renderHUD();
+  const list=$('sectorList'); list.innerHTML='';
+  SECTORS.forEach((sec,i)=>{
+    const prevClear = i===0 || S.cleared[SECTORS[i-1].id];
+    const locked = !prevClear && !S.cleared[sec.id];
+    const done=S.cleared[sec.id];
+    const row=document.createElement('div');
+    row.className='sector'+(locked?' locked':'')+(done?' clear':'');
+    row.innerHTML=`<div class="em">${sec.em}</div><div><div class="t">${sec.name}</div><div class="m">${sec.mentor}</div></div><div class="st">${done?'★ CLEAR':(locked?'🔒':'▶ ENTER')}</div>`;
+    if(!locked) row.onclick=()=>enterSector(i);
+    list.appendChild(row);
+  });
+  const allClear=SECTORS.every(s=>S.cleared[s.id]);
+  const boss=document.createElement('div');
+  boss.className='sector boss-row'+(allClear?'':' locked');
+  boss.innerHTML=`<div class="em">🛑</div><div><div class="t">The Core — Final Boss</div><div class="m">Defeat the Fracture (all skills)</div></div><div class="st">${allClear?'▶ ENTER':'🔒'}</div>`;
+  if(allClear) boss.onclick=()=>enterBoss();
+  list.appendChild(boss);
+  show('map');
+}
+function enterSector(i){
+  const sec=SECTORS[i]; S.sector=i; S.glitchIdx=0; S.training=null; S.boss=false;
+  // mentor intro
+  show('battle'); $('trainingTag').classList.add('hide');
+  $('sectorHere').textContent=sec.name;
+  $('ename').textContent='Mentor Briefing'; $('sprite').textContent=sec.face;
+  $('ehpfill').style.width='100%';
+  $('question').innerHTML=`<div class="mentor" style="text-align:left"><div class="face">${sec.face}</div><div class="say">${sec.say}</div></div>`;
+  $('choices').innerHTML=''; $('feedback').className='feedback'; $('feedback').innerHTML='';
+  const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='Begin Sector →';
+  cont.onclick=()=>nextGlitch();
+  renderHUD();
+}
+function enterBoss(){
+  S.boss=true; S.sector=null; S.glitchIdx=0; S.bossMax=10; S.training=null;
+  show('battle'); $('trainingTag').classList.add('hide'); $('sectorHere').textContent='THE CORE';
+  $('ename').textContent='THE FRACTURE'; $('sprite').textContent='🛑'; $('ehpfill').style.width='100%';
+  $('question').innerHTML=`<div class="mentor"><div class="face">🕵️‍♀️</div><div class="say"><b>Commander Naarah:</b> This is it, Guardian. The Fracture throws every skill at once. Steady aim — restore the Core!</div></div>`;
+  $('choices').innerHTML=''; $('feedback').className='feedback'; $('feedback').innerHTML='';
+  const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='Face the Fracture →';
+  cont.onclick=()=>nextGlitch();
+}
+
+/* choose a skill for the current context */
+function pickSkill(){
+  if(S.training) return S.training.skill;
+  if(S.boss){
+    // weight toward weaker skills
+    const all=[]; SECTORS.forEach(s=>s.skills.forEach(k=>all.push(k)));
+    const weighted=[];
+    [...new Set(all)].forEach(k=>{ const m=masteryOf(k); const miss=Math.max(1,(m.seen-m.correct)); for(let i=0;i<miss+1;i++)weighted.push(k); });
+    return pick(weighted.length?weighted:all);
+  }
+  return pick(SECTORS[S.sector].skills);
+}
+function makeProblem(skill){
+  let p,t=0; do{ p=GEN[skill](); t++; }while(!validProblem(p)&&t<25); p.skill=skill; return p;
+}
+function validProblem(p){
+  if(!p||!p.choices||p.choices.length!==4) return false;
+  const c=p.choices.filter(x=>x.correct).length; if(c!==1) return false;
+  const set=new Set(p.choices.map(x=>x.html)); return set.size===4;
+}
+let CURRENT=null;
+function nextGlitch(){
+  // win conditions
+  if(!S.training){
+    if(S.boss && S.glitchIdx>=S.bossMax){ return winGame(); }
+    if(!S.boss){ const sec=SECTORS[S.sector]; if(S.glitchIdx>=sec.glitches){ return clearSector(); } }
+  }
+  const skill=pickSkill(); CURRENT=makeProblem(skill);
+  // enemy visuals
+  if(S.training){
+    $('trainingTag').classList.remove('hide'); $('ename').textContent='Training Drone'; $('sprite').textContent='🛠️';
+  } else {
+    $('trainingTag').classList.add('hide');
+    if(S.boss){ $('ename').textContent='THE FRACTURE'; $('sprite').textContent='🛑'; $('ehpfill').style.width=(100-(S.glitchIdx/S.bossMax*100))+'%'; }
+    else { const sec=SECTORS[S.sector]; $('ename').textContent=pick(ENEMY_NAMES); $('sprite').textContent=sec.sprite;
+      $('ehpfill').style.width=(100-(S.glitchIdx/sec.glitches*100))+'%'; $('sectorHere').textContent=sec.name; }
+  }
+  $('contBtn').classList.add('hide');
+  $('feedback').className='feedback'; $('feedback').innerHTML='';
+  $('question').innerHTML=CURRENT.q;
+  const box=$('choices'); box.innerHTML='';
+  CURRENT.choices.forEach((c,idx)=>{
+    const b=document.createElement('button'); b.className='choice';
+    b.innerHTML=`<span class="k">${idx+1}</span>${c.html}`;
+    b.onclick=()=>answer(idx,b);
+    box.appendChild(b);
+  });
+  renderHUD();
+}
+function answer(idx,btn){
+  const c=CURRENT.choices[idx]; const m=masteryOf(CURRENT.skill); m.seen++;
+  [...document.querySelectorAll('.choice')].forEach(b=>b.disabled=true);
+  const fb=$('feedback');
+  if(c.correct){
+    m.correct++; btn.classList.add('correct'); beep(720,.15,'triangle');
+    S.xp+=10; S.crystals+=1;
+    if(S.xp>=S.level*50){ S.level++; S.shields=S.maxShields; }
+    fb.className='feedback ok show';
+    if(S.training){
+      S.training.need--;
+      if(S.training.need<=0){ S.shields=Math.min(S.maxShields,S.shields+1); S.training=null;
+        fb.innerHTML=`<h4>✅ Shield restored!</h4><div>Skill recovered — back to the mission.</div>`;
+      } else { fb.innerHTML=`<h4>✅ Nice!</h4><div>${S.training.need} more training hit to recover your shield.</div>`; }
+    } else {
+      S.glitchIdx++; fb.innerHTML=`<h4>✅ Direct hit! +10 XP, +💎</h4>`;
+    }
+    const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='Continue →'; cont.onclick=()=>nextGlitch();
+  } else {
+    btn.classList.add('wrong'); beep(180,.25,'sawtooth');
+    [...document.querySelectorAll('.choice')].forEach((b,i)=>{ if(CURRENT.choices[i].correct) b.classList.add('correct'); });
+    fb.className='feedback no show';
+    if(!S.training){ S.shields=Math.max(0,S.shields-1); }
+    fb.innerHTML=`<h4>✖ Glitch dodged — let's fix the skill.</h4><div class="reteach">💡 ${CURRENT.reteach}</div>`;
+    // enter / extend training on this skill
+    if(!S.training){ S.training={skill:CURRENT.skill, need:2}; }
+    if(S.shields<=0){ S.shields=3; fb.innerHTML+=`<div style="margin-top:6px"><b>Core surge!</b> Shields partly recharged — keep going.</div>`; }
+    const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='Train this skill →'; cont.onclick=()=>nextGlitch();
+  }
+  renderHUD(); save();
+}
+function clearSector(){
+  const sec=SECTORS[S.sector]; S.cleared[sec.id]=true; S.crystals+=3; save();
+  show('battle'); $('trainingTag').classList.add('hide'); $('sprite').textContent='🌟'; $('ename').textContent='Sector Restored!';
+  $('ehpfill').style.width='0%';
+  $('question').innerHTML=`<div class="mentor"><div class="face">${sec.face}</div><div class="say"><b>${sec.mentor}:</b> Sector online! The Core grows brighter. +💎💎💎 crystals. On to the next.</div></div>`;
+  $('choices').innerHTML=''; $('feedback').className='feedback';
+  const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='⭑ Back to Map'; cont.onclick=()=>renderMap();
+  renderHUD();
+}
+function winGame(){
+  save();
+  $('vicSummary').innerHTML=`Level ${S.level} Guardian · 💎 ${S.crystals} crystals collected. You beat the Fracture and restored Numeria!`;
+  const rep=$('report'); rep.innerHTML='';
+  const allSkills=[...new Set([].concat(...SECTORS.map(s=>s.skills)))];
+  const NAMES={factors_gcf:'Factors & GCF',prime:'Prime factorization',exp_mult:'Multiplying powers',exp_div:'Dividing powers',exp_zeroneg:'Zero & negative exponents',sci_to:'Writing scientific notation',sci_from:'Reading scientific notation',compare:'Comparing & ordering',frac_dec:'Fractions ↔ decimals',add_sub:'Adding & subtracting fractions',mult_div:'Multiplying & dividing fractions'};
+  allSkills.forEach(k=>{ const m=masteryOf(k); const pct=m.seen?Math.round(m.correct/m.seen*100):0;
+    const strong=pct>=80||m.seen===0;
+    const row=document.createElement('div'); row.className='rrow';
+    row.innerHTML=`<div class="n">${NAMES[k]||k}</div><div class="s ${strong?'good':'warn'}">${m.seen?pct+'%':'—'} ${strong?'✦':'⚑ keep practicing'}</div>`;
+    rep.appendChild(row);
+  });
+  show('victory');
+}
+function startEndless(){ S.endless=true; S.boss=false; S.sector=0; S.glitchIdx=-999999; // keep serving
+  show('battle'); $('sectorHere').textContent='Endless Training';
+  S.pickAny=true;
+  // override: pick from all skills forever
+  nextEndless();
+}
+function nextEndless(){
+  $('trainingTag').classList.toggle('hide', !S.training);
+  $('ename').textContent=S.training?'Training Drone':pick(ENEMY_NAMES);
+  $('sprite').textContent=S.training?'🛠️':'👾'; $('ehpfill').style.width='100%';
+  const all=[...new Set([].concat(...SECTORS.map(s=>s.skills)))];
+  const skill=S.training?S.training.skill:pick(all); CURRENT=makeProblem(skill);
+  $('contBtn').classList.add('hide'); $('feedback').className='feedback'; $('feedback').innerHTML='';
+  $('question').innerHTML=CURRENT.q; const box=$('choices'); box.innerHTML='';
+  CURRENT.choices.forEach((c,idx)=>{const b=document.createElement('button');b.className='choice';b.innerHTML=`<span class="k">${idx+1}</span>${c.html}`;b.onclick=()=>answerEndless(idx,b);box.appendChild(b);});
+  renderHUD();
+}
+function answerEndless(idx,btn){
+  const c=CURRENT.choices[idx]; const m=masteryOf(CURRENT.skill); m.seen++;
+  [...document.querySelectorAll('.choice')].forEach(b=>b.disabled=true);
+  const fb=$('feedback');
+  if(c.correct){ m.correct++; btn.classList.add('correct'); beep(720,.15,'triangle'); S.xp+=10; S.crystals+=1;
+    if(S.training){ S.training.need--; if(S.training.need<=0)S.training=null; }
+    fb.className='feedback ok show'; fb.innerHTML='<h4>✅ Hit!</h4>';
+  } else { btn.classList.add('wrong'); beep(180,.25,'sawtooth');
+    [...document.querySelectorAll('.choice')].forEach((b,i)=>{if(CURRENT.choices[i].correct)b.classList.add('correct');});
+    fb.className='feedback no show'; fb.innerHTML=`<h4>✖ Fix it:</h4><div class="reteach">💡 ${CURRENT.reteach}</div>`;
+    if(!S.training)S.training={skill:CURRENT.skill,need:2};
+  }
+  const cont=$('contBtn'); cont.classList.remove('hide'); cont.textContent='Next →'; cont.onclick=()=>nextEndless();
+  renderHUD(); save();
+}
+
+/* ---------- controls ---------- */
+function startGame(fresh){ if(fresh){ S=freshState(); } S.started=true; save(); renderMap(); }
+$('startBtn').onclick=()=>startGame(true);
+$('toMap').onclick=()=>renderMap();
+$('replayBtn').onclick=()=>{ S=freshState(); S.started=true; save(); renderMap(); };
+$('endlessBtn').onclick=()=>startEndless();
+$('newgame').onclick=()=>{ if(confirm('Start a brand-new mission? Your progress resets.')){ S=freshState(); save(); show('title'); renderHUD(); } };
+document.addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='4'){ const b=document.querySelectorAll('.choice')[+e.key-1]; if(b&&!b.disabled)b.click(); }
+  else if(e.key==='Enter'){ const c=$('contBtn'); if(!c.classList.contains('hide'))c.click(); }
+});
+// text size / contrast / sound
+let fs=1; function applyFs(){document.documentElement.style.setProperty('--fs',fs.toFixed(2));try{localStorage.setItem('num_fs',fs);}catch(e){}}
+try{const v=parseFloat(localStorage.getItem('num_fs'));if(v){fs=v;applyFs();}if(localStorage.getItem('num_hc')==='1')document.documentElement.classList.add('hc');}catch(e){}
+$('aBig').onclick=()=>{fs=fs>=1.5?1:fs+0.15;applyFs();};
+$('hc').onclick=()=>{const on=document.documentElement.classList.toggle('hc');try{localStorage.setItem('num_hc',on?'1':'0');}catch(e){}};
+$('sound').onclick=function(){soundOn=!soundOn;this.textContent=soundOn?'🔊':'🔇';if(soundOn)beep(520,.1);};
+
+/* starfield */
+(function(){const c=$('stars'),x=c.getContext('2d');function rs(){c.width=innerWidth;c.height=innerHeight;}rs();addEventListener('resize',rs);
+ const st=[];for(let i=0;i<80;i++)st.push({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.3,s:Math.random()*.4+.1});
+ (function loop(){x.clearRect(0,0,c.width,c.height);for(const p of st){p.y+=p.s/400;if(p.y>1)p.y=0;x.globalAlpha=.5+Math.random()*.5;x.fillStyle='#bcd0ff';x.beginPath();x.arc(p.x*c.width,p.y*c.height,p.r,0,7);x.fill();}requestAnimationFrame(loop);})();
+})();
+
+/* resume */
+(function(){ const saved=load();
+  if(saved&&saved.started){ S=saved; renderHUD(); $('resumeLine').innerHTML='';
+    const btn=document.createElement('button'); btn.className='btn alt'; btn.textContent='⟲ Resume last mission';
+    btn.style.marginTop='8px'; btn.onclick=()=>{ renderMap(); };
+    $('resumeLine').appendChild(btn);
+  } else { S=freshState(); }
+  renderHUD();
+})();
+window.GEN=GEN; window.__t={validProblem:validProblem, makeProblem:makeProblem};
+</script>
+</body>
+</html>
