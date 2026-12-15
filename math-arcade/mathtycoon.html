@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Tycoon</title>
+<style>
+ :root{ --bg:#fff7ec; --panel:#fff; --ink:#2a2118; --muted:#7a6a55; --line:#e6d8c3; --accent:#e07b2a; --accent2:#f0a848; --good:#2e9e5b; --bad:#d8503e; --gold:#e8a200; --fs:1; }
+ :root[data-mode="town"]{ --bg:#eef6ee; --accent:#3a8f4f; --accent2:#6fc47f; --line:#cfe3cf; --ink:#1e2a1e; --muted:#5a6d55; }
+ :root.hc{ --bg:#fff; --panel:#fff; --ink:#000; --muted:#000; --line:#000; --accent:#0040a0; --good:#006b2e; --bad:#9a0000; }
+ *{box-sizing:border-box} html,body{margin:0;height:100%}
+ body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;line-height:1.4;font-size:calc(1rem*var(--fs));-webkit-text-size-adjust:100%}
+ .wrap{max-width:860px;margin:0 auto;padding:12px 16px 50px;min-height:100vh}
+ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+ .logo{font-weight:900;font-size:calc(1.3rem*var(--fs));color:var(--accent)}
+ .logo small{display:block;color:var(--muted);font-size:calc(.6rem*var(--fs));letter-spacing:2px}
+ .tools{margin-left:auto;display:flex;gap:6px}
+ .tools button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font-weight:800;font-size:calc(.78rem*var(--fs))}
+ .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+ @media(max-width:560px){.hud{grid-template-columns:repeat(2,1fr)}}
+ .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;text-align:center}
+ .stat .lab{font-size:calc(.6rem*var(--fs));color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:800}
+ .stat .val{font-size:calc(1.1rem*var(--fs));font-weight:900}
+ .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 8px 28px rgba(80,50,10,.08)}
+ .btn{font-family:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 18px;font-weight:900;font-size:calc(1rem*var(--fs));background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 5px 14px rgba(224,123,42,.25)}
+ .btn.alt{background:var(--panel);color:var(--accent);border:2px solid var(--line);box-shadow:none}
+ .btn:active{transform:translateY(1px)} .center{text-align:center} .muted{color:var(--muted)}
+ .worlds{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+ @media(max-width:560px){.worlds{grid-template-columns:1fr}}
+ .world{cursor:pointer;border:2px solid var(--line);border-radius:16px;padding:18px;text-align:center;background:var(--panel);transition:transform .06s,border-color .1s}
+ .world:hover{border-color:var(--accent);transform:translateY(-2px)} .world .big{font-size:3rem}
+ .world h3{margin:6px 0 4px} .world p{color:var(--muted);font-size:calc(.86rem*var(--fs));margin:0}
+ .scene{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;min-height:92px}
+ .cust{font-size:3rem;transition:transform .2s} .bubble{flex:1} .bubble .who{font-weight:800;color:var(--accent)}
+ .qcard{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:6px 0 12px;text-align:center}
+ .qcard .q{font-size:calc(1.45rem*var(--fs));font-weight:800;line-height:1.3}
+ .tag{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;padding:2px 10px;font-size:calc(.66rem*var(--fs));font-weight:900;margin-bottom:6px}
+ .tag.train{background:var(--accent2)}
+ .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ @media(max-width:520px){.choices{grid-template-columns:1fr}}
+ .choice{font-family:inherit;cursor:pointer;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:15px;font-size:calc(1.2rem*var(--fs));font-weight:800;min-height:60px}
+ .choice .k{display:inline-block;width:24px;height:24px;line-height:24px;border-radius:6px;background:var(--bg);color:var(--accent);font-size:calc(.78rem*var(--fs));margin-right:8px}
+ .choice:hover{border-color:var(--accent)} .choice:active{transform:scale(.98)}
+ .choice.correct{border-color:var(--good);background:rgba(46,158,91,.14)} .choice.wrong{border-color:var(--bad);background:rgba(216,80,62,.14)}
+ .choice:disabled{cursor:default}
+ .fb{margin-top:12px;border-radius:12px;padding:12px 14px;display:none} .fb.show{display:block}
+ .fb.ok{background:rgba(46,158,91,.12);border:1px solid var(--good)} .fb.no{background:rgba(216,80,62,.1);border:1px solid var(--bad)}
+ .reteach{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:9px 12px;margin-top:8px;font-size:calc(.95rem*var(--fs))}
+ .bar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+ .collect{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+ .slot{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:var(--bg)}
+ .slot.locked{opacity:.35}
+ .shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+ @media(max-width:560px){.shopgrid{grid-template-columns:1fr}}
+ .item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--panel)}
+ .item .em{font-size:1.6rem} .item .nm{font-weight:800;flex:1} .item .nm small{display:block;color:var(--muted);font-weight:600;font-size:.8rem}
+ .item button{font-family:inherit;cursor:pointer;border:0;border-radius:9px;padding:7px 11px;font-weight:900;background:var(--accent);color:#fff}
+ .item.owned{opacity:.6} .item.owned button{background:var(--good)} .item button:disabled{background:#c7bca8;cursor:default}
+ .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;z-index:80}
+ .toast.show{opacity:.96}
+ .pop{animation:pop .4s} @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+ sup{font-size:.72em} .hide{display:none!important}
+ label.sw{display:inline-flex;align-items:center;gap:7px;font-weight:800;cursor:pointer}
+ label.sw input{width:40px;height:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">💰 MATH TYCOON<small id="worldlabel">pick a world</small></div>
+    <div class="tools">
+      <button id="aBig">A+</button><button id="hc">◐</button><button id="switch" class="hide">⇄ World</button><button id="reset">⟲</button>
+    </div>
+  </header>
+
+  <div class="hud hide" id="hud">
+    <div class="stat"><div class="lab">Coins</div><div class="val" id="coins">💰 0</div></div>
+    <div class="stat"><div class="lab" id="lvlLab">Level</div><div class="val" id="level">1</div></div>
+    <div class="stat"><div class="lab">Streak</div><div class="val" id="streak">0 🔥</div></div>
+    <div class="stat"><div class="lab">Mastered</div><div class="val" id="mastered">0</div></div>
+  </div>
+
+  <!-- WORLD PICKER -->
+  <section class="panel" id="picker">
+    <h1 class="center">Choose your world</h1>
+    <p class="center muted">Both play the same way — answer math to earn coins, then spend them to grow. Your progress saves in each world, so you can play a little at a time (even over break!).</p>
+    <div class="worlds">
+      <div class="world" id="pickCafe"><div class="big">☕🍰</div><h3>Sunny‑Side Café</h3><p>Serve customers, earn coins and tips, and upgrade your menu to a 5‑star café.</p></div>
+      <div class="world" id="pickTown"><div class="big">🏠🏫</div><h3>Builderville</h3><p>Earn coins to build houses, shops and more. Grow your town's population!</p></div>
+    </div>
+    <p class="center muted" style="font-size:.85rem">Tip: turn on <b>Challenge Mode</b> once you reach Level 3 for harder problems and double coins.</p>
+  </section>
+
+  <!-- GAME -->
+  <section class="panel hide" id="game">
+    <div class="scene" id="scene"></div>
+    <div id="tags"></div>
+    <div class="qcard"><div class="q" id="question"></div></div>
+    <div class="choices" id="choices"></div>
+    <div class="fb" id="fb"></div>
+    <div class="bar">
+      <button class="btn alt" id="shopBtn">🛒 Shop</button>
+      <label class="sw hide" id="challengeWrap"><input type="checkbox" id="challenge"> ⭐ Challenge Mode (2× coins)</label>
+    </div>
+    <div style="margin-top:12px">
+      <div class="muted" style="font-size:.8rem;font-weight:800" id="collectLab">YOUR CAFÉ</div>
+      <div class="collect" id="collect"></div>
+    </div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="panel hide" id="shop">
+    <h2 id="shopTitle">🛒 Shop</h2>
+    <p class="muted" id="shopHint"></p>
+    <div class="shopgrid" id="shopGrid"></div>
+    <p style="margin-top:14px"><button class="btn" id="shopBack">← Back to work</button></p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+const powHTML=(b,e)=>b+'<sup>'+e+'</sup>';
+const sInt=n=> n<0? '−'+(-n) : ''+n;        // signed int with unicode minus
+function frac(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(n,d); n/=g; d/=g; return d===1?(''+n):(n+'/'+d); }
+function assemble(correctHTML, wrongs, pad){
+  const seen=new Set([correctHTML]); const out=[{html:correctHTML,correct:true}];
+  for(const w of wrongs){ if(w==null)continue; if(!seen.has(w)){seen.add(w);out.push({html:w,correct:false});} if(out.length>=4)break; }
+  let g=0; while(out.length<4&&pad&&g++<50){ const w=pad(); if(w!=null&&!seen.has(w)){seen.add(w);out.push({html:w,correct:false});} }
+  return shuffle(out);
+}
+function padFrac(cn,cd){ let i=1; return ()=>{ const t=frac(cn+i,cd); i=(i>0?-i:(-i)+1); return t; }; }
+
+/* ================= GENERATORS ================= */
+const GEN={};
+/* --- whole-number / integer / expressions --- */
+GEN.int_add_sub=function(h){ const R=h?18:12; const a=ri(-R,R), b=ri(-R,R); const val=a+b;
+  const q=`${sInt(a)} ${b<0?'−':'+'} ${Math.abs(b)}`;
+  return {skill:'int_add_sub', q:`What is <b>${q}</b>?`, choices:assemble(sInt(val),[sInt(a-b),sInt(-val),sInt(val+2)],()=>sInt(ri(-2*R,2*R))),
+    reteach:`Start at ${a}, move ${b<0?'left':'right'} ${Math.abs(b)} on a number line → <b>${sInt(val)}</b>.`};
+};
+GEN.int_mult_div=function(h){ const M=h?12:9;
+  if(Math.random()<0.5){ const a=ri(2,M)*(Math.random()<0.5?-1:1), b=ri(2,M)*(Math.random()<0.5?-1:1); const val=a*b;
+    return {skill:'int_mult_div', q:`What is <b>${sInt(a)} × ${sInt(b)}</b>?`, choices:assemble(sInt(val),[sInt(-val),sInt(Math.abs(val)),sInt(val+a)],()=>sInt(ri(-M*M,M*M))),
+      reteach:`${Math.abs(a)}×${Math.abs(b)}=${Math.abs(val)}; signs ${(a<0)!==(b<0)?'differ → negative':'match → positive'}: <b>${sInt(val)}</b>.`};
+  } else { const q0=ri(2,M)*(Math.random()<0.5?-1:1), b=ri(2,M)*(Math.random()<0.5?-1:1); const a=q0*b; const val=q0;
+    return {skill:'int_mult_div', q:`What is <b>${sInt(a)} ÷ ${sInt(b)}</b>?`, choices:assemble(sInt(val),[sInt(-val),sInt(Math.abs(val)),sInt(val+1)],()=>sInt(ri(-M,M))),
+      reteach:`${Math.abs(a)}÷${Math.abs(b)}=${Math.abs(val)}; signs ${(a<0)!==(b<0)?'differ → negative':'match → positive'}: <b>${sInt(val)}</b>.`};
+  }
+};
+GEN.order_ops=function(h){
+  if(!h){ const a=ri(2,15), b=ri(2,6), c=ri(2,6); const val=a+b*c;
+    return {skill:'order_ops', q:`What is <b>${a} + ${b} × ${c}</b>?`, choices:assemble(''+val,[''+((a+b)*c),''+(val-b),''+(val+1)],()=>''+ri(5,70)),
+      reteach:`Multiply first: ${b}×${c}=${b*c}, then ${a}+${b*c}=<b>${val}</b>.`};
+  } else { const a=ri(2,9), b=ri(2,9), c=ri(2,6), d=ri(1,6); const val=(a+b)*c-d;
+    return {skill:'order_ops', q:`What is <b>(${a} + ${b}) × ${c} − ${d}</b>?`, choices:assemble(''+val,[''+(a+b*c-d),''+((a+b)*c+d),''+((a+b)*c)],()=>''+ri(5,130)),
+      reteach:`Parentheses first: (${a}+${b})=${a+b}; ×${c}=${(a+b)*c}; −${d}=<b>${val}</b>.`};
+  }
+};
+GEN.evaluate=function(h){ const m=ri(2,6), b=ri(1,9), x=ri(h?-6:1,h?8:9); const val=m*x+b;
+  return {skill:'evaluate', q:`Evaluate <b>${m}x + ${b}</b> when x = ${sInt(x)}`, choices:assemble(sInt(val),[sInt(m*x-b),sInt(val+m),sInt((m+b)*x)],()=>sInt(ri(-20,70))),
+    reteach:`Put ${sInt(x)} in for x: ${m}·(${sInt(x)})+${b}=${sInt(m*x)}+${b}=<b>${sInt(val)}</b>.`};
+};
+GEN.one_step_eq=function(h){ const t=ri(0,3); let q,val,re;
+  if(t===0){ const x=ri(2,20), b=ri(1,15); q=`x + ${b} = ${x+b}`; val=x; re=`Subtract ${b} from both sides → x=${x}.`; }
+  else if(t===1){ const x=ri(2,20), b=ri(1,15); q=`x − ${b} = ${x-b}`; val=x; re=`Add ${b} to both sides → x=${x}.`; }
+  else if(t===2){ const x=ri(2,12), a=ri(2,9); q=`${a}x = ${a*x}`; val=x; re=`Divide both sides by ${a} → x=${x}.`; }
+  else { const ans=ri(2,12), a=ri(2,6); q=`x ÷ ${a} = ${ans}`; val=ans*a; re=`Multiply both sides by ${a} → x=${ans*a}.`; }
+  return {skill:'one_step_eq', q:`Solve for x:  <b>${q}</b>`, choices:assemble(''+val,[''+(val+1),''+(val-1),''+(val*2)],()=>''+ri(1,40)), reteach:re};
+};
+GEN.two_step_eq=function(){ const a=ri(2,6), x=ri(1,9), b=ri(1,12); const c=a*x+b;
+  return {skill:'two_step_eq', q:`Solve for x:  <b>${a}x + ${b} = ${c}</b>`, choices:assemble(''+x,[''+(c-b),''+(x+1),''+(c-a)],()=>''+ri(1,20)),
+    reteach:`Subtract ${b}: ${a}x=${c-b}. Divide by ${a}: x=<b>${x}</b>.`};
+};
+GEN.inequality=function(h){
+  if(!h){ const b=ri(1,12), sol=ri(1,15), gt=Math.random()<0.5; const q=`x + ${b} ${gt?'>':'<'} ${sol+b}`; const correct=`x ${gt?'>':'<'} ${sol}`;
+    return {skill:'inequality', q:`Solve:  <b>${q}</b>`, choices:assemble(correct,[`x ${gt?'<':'>'} ${sol}`,`x ${gt?'>':'<'} ${sol+b}`,`x ${gt?'>':'<'} ${sol+1}`],()=>`x ${gt?'>':'<'} ${ri(1,25)}`),
+      reteach:`Subtract ${b} from both sides: x ${gt?'>':'<'} ${sol}.`};
+  } else { const a=ri(2,6), sol=ri(1,9), gt=Math.random()<0.5; const rhs=-a*sol; const flip=gt?'<':'>'; const correct=`x ${flip} ${sol}`;
+    return {skill:'inequality', q:`Solve:  <b>−${a}x ${gt?'>':'<'} ${rhs}</b>`, choices:assemble(correct,[`x ${gt?'>':'<'} ${sol}`,`x ${flip} ${-sol}`,`x ${flip} ${sol+1}`],()=>`x ${flip} ${ri(-9,9)}`),
+      reteach:`Divide by −${a} and FLIP the sign: x ${flip} ${sol}.`};
+  }
+};
+GEN.rounding=function(h){ const mode=ri(0,2);
+  if(mode===0){ let n=ri(112,989); while(n%10===5)n=ri(112,989); const v=Math.round(n/10)*10;
+    return {skill:'rounding', q:`Round <b>${n}</b> to the nearest ten.`, choices:assemble(''+v,[''+(v+10),''+(v-10),''+n],()=>''+(ri(11,99)*10)), reteach:`Look at the ones digit (${n%10}): ${n%10>=5?'round up':'round down'} → <b>${v}</b>.`};
+  } else if(mode===1){ let n=ri(130,1899); while(n%100===50)n=ri(130,1899); const v=Math.round(n/100)*100;
+    return {skill:'rounding', q:`Round <b>${n}</b> to the nearest hundred.`, choices:assemble(''+v,[''+(v+100),''+(v-100),''+n],()=>''+(ri(1,19)*100)), reteach:`Look at the tens digit: decide up or down → <b>${v}</b>.`};
+  } else { let n=ri(10,990); while(n%10===5)n=ri(10,990); const d=n/100; const v=+(Math.round(n/10)/10).toFixed(1);
+    return {skill:'rounding', q:`Round <b>${d.toFixed(2)}</b> to the nearest tenth.`, choices:assemble(''+v,[(+(v+0.1).toFixed(1))+'',(+(Math.max(0,v-0.1)).toFixed(1))+'',d.toFixed(2)],()=>(+(ri(1,99)/10).toFixed(1))+''), reteach:`Look at the hundredths digit (${n%10}): ${n%10>=5?'round up':'round down'} → <b>${v}</b>.`};
+  }
+};
+GEN.dec_add_sub=function(h){ const R=h?990:190; const a=ri(5,R)/10, b=ri(5,R)/10; const add=Math.random()<0.5;
+  const x=Math.max(a,b), y=Math.min(a,b); const val=add? a+b : x-y; const cv=(+val.toFixed(1))+'';
+  const q=add?`${a.toFixed(1)} + ${b.toFixed(1)}`:`${x.toFixed(1)} − ${y.toFixed(1)}`;
+  return {skill:'dec_add_sub', q:`What is <b>${q}</b>?`, choices:assemble(cv,[(+(val+0.1).toFixed(1))+'',(+(val-0.1).toFixed(1))+'',(+(val+1).toFixed(1))+''],()=>(+(ri(1,2000)/10).toFixed(1))+''),
+    reteach:`Line up the decimal points, then ${add?'add':'subtract'} → <b>${cv}</b>.`};
+};
+GEN.dec_mult_div=function(h){
+  if(Math.random()<0.5){ const a=ri(2,9), b=ri(2,h?29:19)/10; const val=+(a*b).toFixed(1);
+    return {skill:'dec_mult_div', q:`What is <b>${a} × ${b.toFixed(1)}</b>?`, choices:assemble(''+val,[''+(+(val*10).toFixed(0)),''+(+(val+ a/10).toFixed(1)),''+(a*Math.round(b))],()=>(+(ri(5,400)/10).toFixed(1))+''),
+      reteach:`${a} × ${b.toFixed(1)}: multiply ${a}×${Math.round(b*10)}=${a*Math.round(b*10)}, then one decimal place → <b>${val}</b>.`};
+  } else { const val=ri(2,20)/10, b=ri(2,6); const a=+(val*b).toFixed(1); const cv=(+val.toFixed(1))+'';
+    return {skill:'dec_mult_div', q:`What is <b>${a.toFixed(1)} ÷ ${b}</b>?`, choices:assemble(cv,[(+(val+0.1).toFixed(1))+'',(+(val*b).toFixed(1))+'',(+(val-0.1).toFixed(1))+''],()=>(+(ri(1,60)/10).toFixed(1))+''),
+      reteach:`${a.toFixed(1)} ÷ ${b} = <b>${cv}</b> (check: ${cv}×${b}=${a.toFixed(1)}).`};
+  }
+};
+GEN.mmm=function(h){ const n=h?6:5; let data;
+  const which=ri(0,2);
+  function stats(arr){ const s=[...arr].sort((a,b)=>a-b); const sum=arr.reduce((a,b)=>a+b,0);
+    const mean=sum/arr.length; const median=arr.length%2? s[(arr.length-1)/2] : (s[arr.length/2-1]+s[arr.length/2])/2;
+    const c={}; arr.forEach(v=>c[v]=(c[v]||0)+1); let best=arr[0],bc=0; for(const k in c) if(c[k]>bc){bc=c[k];best=+k;}
+    return {mean:+mean.toFixed(2), median, mode:best}; }
+  if(which===2){ const v=ri(1,12); const others=shuffle([...Array(12).keys()].map(i=>i+1).filter(x=>x!==v)).slice(0,n-2);
+    data=shuffle([v,v,...others]); }
+  else if(which===0){ do{ data=Array.from({length:n},()=>ri(1,12)); }while(data.reduce((a,b)=>a+b,0)%n!==0); }
+  else { data=Array.from({length:n},()=>ri(1,12)); }
+  const st=stats(data); const name=['mean','median','mode'][which]; const val=st[name];
+  const others=['mean','median','mode'].filter(k=>k!==name).map(k=>''+st[k]);
+  return {skill:'mmm', q:`Find the <b>${name.toUpperCase()}</b> of:  ${data.join(', ')}`,
+    choices:assemble(''+val, [...others, ''+(val+1)], ()=>''+ri(1,14)),
+    reteach: name==='mean'?`Add them (=${data.reduce((a,b)=>a+b,0)}) and divide by ${n} → <b>${val}</b>.`
+            : name==='median'?`Put them in order and take the middle → <b>${val}</b>.`
+            : `The value that appears most often → <b>${val}</b>.`};
+};
+/* --- factors / exponents / scientific notation (from the unit) --- */
+GEN.factors_gcf=function(){ const f=pick([2,3,4,5,6,7,8,9]); let m,n; do{m=ri(1,6);n=ri(1,6);}while(m===n||gcd(m,n)!==1);
+  const a=f*m,b=f*n,c=gcd(a,b);
+  return {skill:'factors_gcf', q:`Greatest common factor of <b>${a}</b> and <b>${b}</b>?`,
+    choices:assemble(''+c,[''+2,''+(f*2),''+(Math.max(m,n)*f>c?Math.max(m,n):3)].filter(x=>x!==''+c),()=>{const r=ri(2,24);return r===c?null:''+r;}),
+    reteach:`${a}=${f}·${m}, ${b}=${f}·${n}; biggest shared factor is <b>${c}</b>.`};
+};
+GEN.prime=function(){ const P=[2,3,5]; let fs=[],N=1; const k=ri(2,4); for(let i=0;i<k;i++){const p=pick(P);fs.push(p);N*=p;} fs.sort((a,b)=>a-b);
+  const canon=(a=>{const m={};a.forEach(p=>m[p]=(m[p]||0)+1);return Object.keys(m).sort((x,y)=>x-y).map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})(fs);
+  const w1=fs[0]+'·'+(N/fs[0]);
+  const w2=(a=>{const m={};a.forEach(p=>m[p]=(m[p]||0)+1);const ks=Object.keys(m).sort((x,y)=>x-y);m[ks[0]]++;return ks.map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})(fs);
+  const w3=fs.length>1?(()=>{const c=fs.slice();c.pop();const m={};c.forEach(p=>m[p]=(m[p]||0)+1);return Object.keys(m).sort((x,y)=>x-y).map(p=>m[p]>1?powHTML(p,m[p]):p).join('·');})():null;
+  return {skill:'prime', q:`Prime factorization of <b>${N}</b>?`, choices:assemble(canon,[w1,w2,w3],()=>pick(P)+'·'+pick(P)), reteach:`Break ${N} into primes: ${N}=${canon}.`};
+};
+GEN.exp_mult=function(){ const base=pick([2,3,4,5,'x','x','a']); const m=ri(2,5),n=ri(2,5);
+  return {skill:'exp_mult', q:`Write as one power: <b>${powHTML(base,m)} · ${powHTML(base,n)}</b>`,
+    choices:assemble(powHTML(base,m+n),[powHTML(base,m*n),powHTML(base,Math.abs(m-n)||1),typeof base==='number'?powHTML(base*base,m+n):powHTML(base,m+n+1)],()=>powHTML(base,ri(2,12))),
+    reteach:`Same base → add exponents: ${m}+${n}=${m+n}.`};
+};
+GEN.exp_div=function(){ const base=pick([2,3,4,5,'x','a']); let m=ri(3,8),n=ri(1,m-1);
+  return {skill:'exp_div', q:`Write as one power: <b>${powHTML(base,m)} ÷ ${powHTML(base,n)}</b>`,
+    choices:assemble(powHTML(base,m-n),[powHTML(base,m+n),powHTML(base,m),(m%n===0?powHTML(base,m/n):powHTML(base,n))],()=>powHTML(base,ri(1,12))),
+    reteach:`Same base → subtract exponents: ${m}−${n}=${m-n}.`};
+};
+GEN.exp_zeroneg=function(){
+  if(Math.random()<0.5){ const base=pick([2,3,5,6,7,'x']); return {skill:'exp_zeroneg', q:`What is <b>${powHTML(base,0)}</b>?`, choices:assemble('1',['0',''+base,typeof base==='number'?''+(base*base):'x²'],()=>''+ri(2,20)), reteach:`Any nonzero number to the 0 power is <b>1</b>.`}; }
+  const base=pick([2,3,4,5,10]); const k=ri(1,3); const val=Math.pow(base,k);
+  return {skill:'exp_zeroneg', q:`What is <b>${powHTML(base,-k)}</b>?`, choices:assemble('1/'+val,['-'+val,''+val,'1/'+(base*k)],()=>'1/'+ri(2,99)), reteach:`Negative exponent = reciprocal: 1/${powHTML(base,k)} = <b>1/${val}</b>.`};
+};
+GEN.sci_to=function(){ const small=Math.random()<0.5; const lead=ri(1,9),dec=ri(0,9); const aStr=dec?`${lead}.${dec}`:`${lead}`; const dg=`${lead}${dec?dec:''}`;
+  if(!small){ const k=ri(3,7); const num=Math.round((lead+dec/10)*Math.pow(10,k));
+    return {skill:'sci_to', q:`Write <b>${num.toLocaleString('en-US')}</b> in scientific notation.`, choices:assemble(`${aStr} × 10${sup(k)}`,[`${aStr} × 10${sup(-k)}`,`${aStr} × 10${sup(k+1)}`,`${dg} × 10${sup(k-1)}`],()=>`${aStr} × 10${sup(ri(2,8))}`), reteach:`Big number → positive exponent ${k}: <b>${aStr} × 10${sup(k)}</b>.`};
+  } const k=ri(3,6); const plain=`0.${'0'.repeat(k-1)}${dg}`;
+  return {skill:'sci_to', q:`Write <b>${plain}</b> in scientific notation.`, choices:assemble(`${aStr} × 10${sup(-k)}`,[`${aStr} × 10${sup(k)}`,`${aStr} × 10${sup(-(k+1))}`,`${dg} × 10${sup(-k)}`],()=>`${aStr} × 10${sup(-ri(2,7))}`), reteach:`Small number → negative exponent: <b>${aStr} × 10${sup(-k)}</b>.`};
+};
+GEN.sci_from=function(){ const small=Math.random()<0.5; const lead=ri(1,9),dec=ri(0,9); const aStr=dec?`${lead}.${dec}`:`${lead}`; const dg=`${lead}${dec?dec:''}`;
+  if(!small){ const k=ri(3,6); const num=Math.round((lead+dec/10)*Math.pow(10,k));
+    return {skill:'sci_from', q:`Write <b>${aStr} × 10${sup(k)}</b> as a normal number.`, choices:assemble(num.toLocaleString('en-US'),[Math.round((lead+dec/10)*Math.pow(10,k-1)).toLocaleString('en-US'),Math.round((lead+dec/10)*Math.pow(10,k+1)).toLocaleString('en-US'),`0.${'0'.repeat(k-1)}${dg}`],()=>(num*ri(2,9)).toLocaleString('en-US')), reteach:`Move the decimal right ${k} places → <b>${num.toLocaleString('en-US')}</b>.`};
+  } const k=ri(3,5); const plain=`0.${'0'.repeat(k-1)}${dg}`;
+  return {skill:'sci_from', q:`Write <b>${aStr} × 10${sup(-k)}</b> as a normal number.`, choices:assemble(plain,[`0.${'0'.repeat(k)}${dg}`,`0.${'0'.repeat(Math.max(0,k-2))}${dg}`,Math.round((lead+dec/10)*Math.pow(10,k)).toLocaleString('en-US')],()=>`0.${'0'.repeat(ri(1,6))}${dg}`), reteach:`Move the decimal left ${k} places → <b>${plain}</b>.`};
+};
+GEN.compare=function(){ const pool=[],key=new Set();
+  function addF(){const d=pick([2,3,4,5,8,10]);const n=ri(1,d-1);const v=n/d;const kk=v.toFixed(3);if(key.has(kk))return;key.add(kk);pool.push({html:`${n}/${d}`,v});}
+  function addD(){const v=ri(10,95)/100;const kk=v.toFixed(3);if(key.has(kk))return;key.add(kk);pool.push({html:(''+v),v});}
+  let g=0; while(pool.length<4&&g++<60){(Math.random()<0.5?addF:addD)();}
+  const mx=Math.max(...pool.map(p=>p.v)); const choices=pool.slice(0,4).map(p=>({html:p.html,correct:p.v===mx})); let f=false; for(const c of choices){if(c.correct&&!f)f=true;else c.correct=false;}
+  return {skill:'compare', q:`Which is the <b>greatest</b>?`, choices:shuffle(choices), reteach:`Change all to decimals and compare → <b>${pool.find(p=>p.v===mx).html}</b>.`};
+};
+GEN.frac_dec=function(){
+  if(Math.random()<0.5){ const d=pick([2,4,5,8,10,20,25]); const n=ri(1,d-1); const correct=(+(n/d).toFixed(4))+'';
+    return {skill:'frac_dec', q:`Write <b>${n}/${d}</b> as a decimal.`, choices:assemble(correct,[(+((n/d)+0.1).toFixed(4))+'',(+(Math.max(0,(n/d)-0.05)).toFixed(4))+'',(+(1/d).toFixed(4))+''],()=>(+(ri(5,95)/100).toFixed(4))+''), reteach:`${n} ÷ ${d} = <b>${correct}</b>.`};
+  } const d=pick([10,20,25,4,5,50]); const n=ri(1,d-1); const correct=frac(n,d); const decStr=(+(n/d).toFixed(4))+'';
+  return {skill:'frac_dec', q:`Write <b>${decStr}</b> as a fraction in simplest form.`, choices:assemble(correct,[`${n}/${d*10}`,(`${n}/${d}`!==correct?`${n}/${d}`:`${n+1}/${d}`),frac(n+(n<d-1?1:-1),d)],()=>{const dd=pick([3,6,7,9]);return `${ri(1,dd-1)}/${dd}`;}), reteach:`${decStr} = ${n}/${d} = <b>${correct}</b>.`};
+};
+GEN.add_sub=function(){ let n1,d1,n2,d2,num,den,sub,g=0;
+  do{ d1=pick([2,3,4,5,6,8,10]); d2=pick([2,3,4,5,6,8,10]); n1=ri(1,d1-1); n2=ri(1,d2-1); sub=Math.random()<0.5;
+    if(sub){ let A=n1*d2,B=n2*d1; if(A<B){[n1,d1,n2,d2]=[n2,d2,n1,d1];A=n1*d2;B=n2*d1;} num=A-B; den=d1*d2; } else { num=n1*d2+n2*d1; den=d1*d2; }
+  }while(sub&&num===0&&g++<20);
+  const gg=gcd(num,den), cn=num/gg, cd=den/gg; const across=sub?frac(Math.abs(n1-n2),(d1===d2?d1:Math.abs(d1-d2)||1)):frac(n1+n2,(d1===d2?d1:d1+d2));
+  return {skill:'add_sub', q:`<b>${n1}/${d1} ${sub?'−':'+'} ${n2}/${d2}</b>`, choices:assemble(frac(num,den),[across],padFrac(cn,cd)), reteach:`Common denominator ${den}: ${n1*d2}/${den} ${sub?'−':'+'} ${n2*d1}/${den} = <b>${frac(num,den)}</b>.`};
+};
+GEN.mult_div=function(){ const d1=pick([2,3,4,5,6,8]),d2=pick([2,3,4,5,6,8]); const n1=ri(1,d1-1),n2=ri(1,d2-1); const div=Math.random()<0.5; let num,den;
+  if(div){num=n1*d2;den=d1*n2;}else{num=n1*n2;den=d1*d2;}
+  const g=gcd(num,den), cn=num/g, cd=den/g; const trap=div?frac(n1*n2,d1*d2):frac(n1*d2+n2*d1,d1*d2);
+  return {skill:'mult_div', q:`<b>${n1}/${d1} ${div?'÷':'×'} ${n2}/${d2}</b>`, choices:assemble(frac(num,den),[trap],padFrac(cn,cd)), reteach:`${div?'Flip the 2nd fraction & multiply':'Multiply straight across'} → <b>${frac(num,den)}</b>.`};
+};
+
+const NAMES={int_add_sub:'Adding integers',int_mult_div:'Multiplying integers',order_ops:'Order of operations',evaluate:'Evaluating expressions',one_step_eq:'One-step equations',two_step_eq:'Two-step equations',inequality:'Inequalities',rounding:'Rounding',dec_add_sub:'Decimal add/subtract',dec_mult_div:'Decimal × and ÷',mmm:'Mean, median, mode',factors_gcf:'GCF',prime:'Prime factorization',exp_mult:'Multiplying powers',exp_div:'Dividing powers',exp_zeroneg:'Zero & negative exponents',sci_to:'Writing scientific notation',sci_from:'Reading scientific notation',compare:'Comparing numbers',frac_dec:'Fractions & decimals',add_sub:'Adding/subtracting fractions',mult_div:'Multiplying/dividing fractions'};
+const NORMAL_SKILLS=Object.keys(GEN).filter(k=>k!=='two_step_eq');
+const HARD_SKILLS=Object.keys(GEN); // includes two_step_eq
+function validProblem(p){ if(!p||!p.choices||p.choices.length!==4)return false; if(p.choices.filter(c=>c.correct).length!==1)return false; return new Set(p.choices.map(c=>c.html)).size===4; }
+function makeProblem(skill,hard){ let p,t=0; do{ p=GEN[skill](hard); t++; }while(!validProblem(p)&&t<25); p.skill=skill; p.hard=!!hard; return p; }
+
+/* ================= SHOPS ================= */
+const SHOPS={
+ cafe:{ label:'YOUR CAFÉ', lvlLabel:'Café Stars', title:'🛒 Café Shop', hint:'Buy menu items & decor. Each one earns you more coins per customer.',
+   items:[
+    {id:'cookie',em:'🍪',name:'Cookies',cost:20,bonus:2},{id:'cupcake',em:'🧁',name:'Cupcakes',cost:45,bonus:3},
+    {id:'plant',em:'🪴',name:'Cozy Plants',cost:70,bonus:3},{id:'croissant',em:'🥐',name:'Croissants',cost:100,bonus:4},
+    {id:'music',em:'🎵',name:'Music Corner',cost:140,bonus:4},{id:'cake',em:'🍰',name:'Cake Slices',cost:190,bonus:5},
+    {id:'sandwich',em:'🥪',name:'Sandwiches',cost:260,bonus:6},{id:'ramen',em:'🍜',name:'Ramen Bar',cost:350,bonus:8},
+    {id:'sign',em:'⭐',name:'Golden Sign',cost:500,bonus:10},
+   ]},
+ town:{ label:'YOUR TOWN', lvlLabel:'Town Level', title:'🛒 Build Shop', hint:'Buy buildings. Each adds people and earns more coins per job.',
+   items:[
+    {id:'house',em:'🏠',name:'House',cost:20,bonus:2,pop:4},{id:'park',em:'🌳',name:'Park',cost:40,bonus:3,pop:2},
+    {id:'shop',em:'🏪',name:'Shop',cost:70,bonus:3,pop:6},{id:'school',em:'🏫',name:'School',cost:110,bonus:4,pop:8},
+    {id:'pizza',em:'🍕',name:'Pizzeria',cost:150,bonus:5,pop:7},{id:'clinic',em:'🏥',name:'Clinic',cost:200,bonus:6,pop:9},
+    {id:'factory',em:'🏭',name:'Factory',cost:270,bonus:8,pop:12},{id:'fair',em:'🎡',name:'Fair',cost:360,bonus:9,pop:15},
+    {id:'hall',em:'🏰',name:'Town Hall',cost:500,bonus:12,pop:20},
+   ]},
+};
+const CUSTOMERS=['🧑','👩','🧒','👨','👵','👴','🧑‍🎤','🧑‍🍳','🧑‍🚀','🦊','🐻','🐱'];
+
+/* ================= STATE ================= */
+let S=null, CURRENT=null, TRAIN=null;
+function fresh(mode){ return {mode, coins:0, totalEarned:0, boost:0, streak:0, best:0, owned:{}, pop:0, mastery:{}, challenge:false}; }
+function saveKey(){ return 'tycoon_'+S.mode; }
+function save(){ try{ localStorage.setItem(saveKey(), JSON.stringify(S)); localStorage.setItem('tycoon_last', S.mode); }catch(e){} }
+function loadMode(mode){ try{ const r=localStorage.getItem('tycoon_'+mode); if(r) return JSON.parse(r); }catch(e){} return fresh(mode); }
+function mastery(sk){ if(!S.mastery[sk])S.mastery[sk]={seen:0,correct:0}; return S.mastery[sk]; }
+function masteredCount(){ return Object.values(S.mastery).filter(m=>m.seen>=3 && m.correct/m.seen>=0.8).length; }
+function perCoin(){ const streakMult=Math.min(3,1+Math.floor(S.streak/3)*0.5); return Math.round((5+S.boost)*streakMult); }
+
+/* ================= UI ================= */
+function show(id){ ['picker','game','shop'].forEach(s=>$(s).classList.toggle('hide', s!==id)); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1400); }
+function renderHUD(){
+  $('hud').classList.remove('hide'); $('switch').classList.remove('hide');
+  $('coins').textContent='💰 '+S.coins; $('streak').textContent=S.streak+' 🔥'; $('mastered').textContent=masteredCount()+' / '+Object.keys(NAMES).length;
+  const cfg=SHOPS[S.mode]; $('lvlLab').textContent=cfg.lvlLabel;
+  if(S.mode==='cafe'){ $('level').textContent='★'.repeat(Math.min(5,Math.floor(Object.keys(S.owned).length/2)))||'—'; }
+  else { $('level').textContent='Lv '+(Math.floor(S.pop/20)+1)+' · '+S.pop+'👥'; }
+  $('worldlabel').textContent = S.mode==='cafe'?'Sunny-Side Café':'Builderville';
+  document.documentElement.setAttribute('data-mode', S.mode);
+  $('collectLab').textContent=cfg.label;
+  const col=$('collect'); col.innerHTML='';
+  cfg.items.forEach(it=>{ const d=document.createElement('div'); d.className='slot'+(S.owned[it.id]?'':' locked'); d.textContent=S.owned[it.id]?it.em:'❓'; col.appendChild(d); });
+  $('challengeWrap').classList.toggle('hide', masteredCount()<2 && Object.keys(S.owned).length<3);
+  $('challenge').checked=S.challenge;
+}
+function pickSkill(){
+  if(TRAIN) return TRAIN.skill;
+  const pool=S.challenge?HARD_SKILLS:NORMAL_SKILLS;
+  // weight toward weaker skills
+  const w=[]; pool.forEach(k=>{ const m=S.mastery[k]||{seen:0,correct:0}; const miss=Math.max(1,(m.seen-m.correct)); for(let i=0;i<miss+1;i++)w.push(k); });
+  return pick(w.length?w:pool);
+}
+function nextProblem(){
+  const skill=pickSkill(); const hard = S.challenge && !TRAIN;
+  CURRENT=makeProblem(skill,hard);
+  // scene
+  const scene=$('scene');
+  if(S.mode==='cafe'){ scene.innerHTML=`<div class="cust pop" id="cust">${TRAIN?'🧑‍🏫':pick(CUSTOMERS)}</div><div class="bubble"><div class="who">${TRAIN?'Barista Trainer':'Customer'}</div><div>${TRAIN?'Let\'s practice this one together:':'“Can you solve this for me?”'}</div></div>`; }
+  else { scene.innerHTML=`<div class="cust pop" id="cust">${TRAIN?'👷‍♀️':'📋'}</div><div class="bubble"><div class="who">${TRAIN?'Foreman':'Work Order'}</div><div>${TRAIN?'Quick practice to earn your materials:':'Finish the job to earn coins!'}</div></div>`; }
+  $('tags').innerHTML = (TRAIN?'<span class="tag train">⚙ Training — get it right to continue</span> ':'') + (CURRENT.hard?'<span class="tag">⭐ Challenge · 2× coins</span>':'');
+  $('fb').className='fb'; $('fb').innerHTML='';
+  $('question').innerHTML=CURRENT.q;
+  const box=$('choices'); box.innerHTML='';
+  CURRENT.choices.forEach((c,i)=>{ const b=document.createElement('button'); b.className='choice'; b.innerHTML=`<span class="k">${i+1}</span>${c.html}`; b.onclick=()=>answer(i,b); box.appendChild(b); });
+  renderHUD();
+}
+function answer(i,btn){
+  const c=CURRENT.choices[i]; const m=mastery(CURRENT.skill); m.seen++;
+  [...document.querySelectorAll('.choice')].forEach(b=>b.disabled=true);
+  const fb=$('fb');
+  if(c.correct){
+    m.correct++; btn.classList.add('correct');
+    if(TRAIN){ TRAIN.need--; if(TRAIN.need<=0){ TRAIN=null; fb.className='fb ok show'; fb.innerHTML='<b>✅ Got it! Back to work.</b>'; }
+      else { fb.className='fb ok show'; fb.innerHTML=`<b>✅ Nice!</b> ${TRAIN.need} more to finish training.`; } }
+    else { S.streak++; S.best=Math.max(S.best,S.streak); const earn=perCoin()*(CURRENT.hard?2:1); S.coins+=earn; S.totalEarned+=earn;
+      const who=$('cust'); if(who){ who.textContent = S.mode==='cafe'?'😋':'✅'; }
+      fb.className='fb ok show'; fb.innerHTML=`<b>✅ ${S.mode==='cafe'?'Served!':'Job done!'} +💰${earn}</b>${S.streak>=3?` &nbsp;🔥 ${S.streak} streak!`:''}`;
+    }
+    const cont=document.createElement('button'); cont.className='btn'; cont.textContent=(S.mode==='cafe'?'Next customer →':'Next job →'); cont.onclick=nextProblem; fb.appendChild(document.createElement('br')); fb.appendChild(cont);
+  } else {
+    btn.classList.add('wrong'); [...document.querySelectorAll('.choice')].forEach((b,j)=>{if(CURRENT.choices[j].correct)b.classList.add('correct');});
+    S.streak=0;
+    fb.className='fb no show'; fb.innerHTML=`<b>✖ Not quite — here's the trick:</b><div class="reteach">💡 ${CURRENT.reteach}</div>`;
+    if(!TRAIN) TRAIN={skill:CURRENT.skill, need:1};
+    const cont=document.createElement('button'); cont.className='btn'; cont.textContent='Practice this →'; cont.onclick=nextProblem; fb.appendChild(document.createElement('br')); fb.appendChild(cont);
+  }
+  renderHUD(); save();
+}
+/* shop */
+function openShop(){ const cfg=SHOPS[S.mode]; $('shopTitle').textContent=cfg.title; $('shopHint').textContent=cfg.hint;
+  const g=$('shopGrid'); g.innerHTML='';
+  cfg.items.forEach(it=>{ const owned=!!S.owned[it.id]; const afford=S.coins>=it.cost;
+    const d=document.createElement('div'); d.className='item'+(owned?' owned':'');
+    d.innerHTML=`<div class="em">${it.em}</div><div class="nm">${it.name}<small>+💰${it.bonus}/answer${it.pop?` · +${it.pop}👥`:''}</small></div>`;
+    const b=document.createElement('button'); b.textContent=owned?'Owned ✓':('💰'+it.cost); b.disabled=owned||!afford;
+    b.onclick=()=>buy(it); d.appendChild(b); g.appendChild(d);
+  });
+  show('shop');
+}
+function buy(it){ if(S.owned[it.id]||S.coins<it.cost)return; S.coins-=it.cost; S.owned[it.id]=true; S.boost+=it.bonus; if(it.pop)S.pop+=it.pop;
+  toast(`${it.em} ${it.name} added!`); save(); openShop(); renderHUD();
+}
+
+/* ================= controls ================= */
+function startMode(mode){ S=loadMode(mode); document.documentElement.setAttribute('data-mode',mode); renderHUD(); nextProblem(); show('game'); save(); }
+$('pickCafe').onclick=()=>startMode('cafe');
+$('pickTown').onclick=()=>startMode('town');
+$('shopBtn').onclick=openShop;
+$('shopBack').onclick=()=>{ show('game'); };
+$('switch').onclick=()=>{ save(); show('picker'); $('hud').classList.add('hide'); };
+$('challenge').onchange=function(){ S.challenge=this.checked; save(); toast(S.challenge?'⭐ Challenge Mode ON — 2× coins!':'Challenge Mode off'); if(!$('fb').classList.contains('show')) nextProblem(); };
+$('reset').onclick=()=>{ if(S && confirm('Reset THIS world\'s progress?')){ localStorage.removeItem(saveKey()); S=fresh(S.mode); save(); renderHUD(); nextProblem(); } };
+document.addEventListener('keydown',e=>{ if(e.key>='1'&&e.key<='4'){ const b=document.querySelectorAll('.choice')[+e.key-1]; if(b&&!b.disabled)b.click(); }
+  else if(e.key==='Enter'){ const btns=$('fb').querySelectorAll('button'); if(btns.length)btns[btns.length-1].click(); } });
+let fs=1; function applyFs(){document.documentElement.style.setProperty('--fs',fs.toFixed(2));try{localStorage.setItem('ty_fs',fs);}catch(e){}}
+try{const v=parseFloat(localStorage.getItem('ty_fs'));if(v){fs=v;applyFs();}if(localStorage.getItem('ty_hc')==='1')document.documentElement.classList.add('hc');}catch(e){}
+$('aBig').onclick=()=>{fs=fs>=1.5?1:fs+0.15;applyFs();};
+$('hc').onclick=()=>{const on=document.documentElement.classList.toggle('hc');try{localStorage.setItem('ty_hc',on?'1':'0');}catch(e){}};
+
+window.__t={GEN,validProblem,makeProblem,NORMAL_SKILLS,HARD_SKILLS};
+</script>
+</body>
+</html>
